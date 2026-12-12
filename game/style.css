@@ -1,0 +1,212 @@
+:root {
+  --ink: #2e2118;
+  --paper: #fff7e8;
+  --leaf: #2f6b3a;
+  --leaf-dark: #1e4a27;
+  --orange: #f07f13;
+  --orange-soft: #ffb35c;
+  --sky: #ffe9c4;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #ffd9a0 0%, transparent 60%),
+    linear-gradient(180deg, #fff3da 0%, #ffe3b8 55%, #f7cf96 100%);
+}
+
+#app {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#hud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.brand-fruit {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--orange-soft), var(--orange) 70%);
+  box-shadow: inset 0 -3px 5px rgba(120, 50, 0, 0.35);
+  position: relative;
+}
+
+.brand-fruit::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 9px;
+  width: 10px;
+  height: 6px;
+  border-radius: 60% 0 60% 0;
+  background: var(--leaf);
+  transform: rotate(-18deg);
+}
+
+.stat {
+  background: rgba(255, 251, 242, 0.85);
+  border: 1px solid rgba(146, 96, 40, 0.25);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 74px;
+  text-align: center;
+}
+
+.stat.low { background: #ffe1d6; color: #9c2b12; }
+
+.hud-actions { display: flex; gap: 6px; }
+
+button {
+  font: inherit;
+  font-weight: 700;
+  border: 1px solid rgba(146, 96, 40, 0.35);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+
+button:hover { background: #ffedcf; }
+button:active { transform: translateY(1px) scale(0.98); }
+button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+#stage {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(96, 54, 8, 0.28), 0 2px 0 rgba(255, 255, 255, 0.5) inset;
+  background: #20301f;
+  aspect-ratio: 3 / 2;
+  touch-action: none;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#minimap {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 132px;
+  height: 132px;
+  border-radius: 12px;
+  background: rgba(24, 38, 22, 0.72);
+  border: 1px solid rgba(255, 235, 200, 0.35);
+  pointer-events: none;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(38, 28, 14, 0.42);
+  backdrop-filter: blur(2px);
+  padding: 16px;
+}
+
+#overlay.hidden { display: none; }
+
+.card {
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 26px 30px;
+  max-width: 460px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(60, 34, 4, 0.35);
+}
+
+.card-fruit { font-size: 44px; line-height: 1; }
+
+.card h1 { margin: 8px 0 6px; font-size: 30px; }
+.card p { margin: 8px 0; line-height: 1.5; }
+.card .keys { font-size: 14px; color: #6b5138; }
+
+kbd {
+  background: #fff;
+  border: 1px solid #d8bd93;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  padding: 0 6px;
+  margin: 0 1px;
+  font-family: inherit;
+  font-weight: 700;
+}
+
+#btn-start {
+  margin-top: 12px;
+  background: var(--orange);
+  border-color: #c25e05;
+  color: #fff;
+  font-size: 17px;
+  padding: 10px 26px;
+}
+
+#btn-start:hover { background: #ff8f24; }
+
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translate(-50%, 12px);
+  background: rgba(46, 33, 24, 0.88);
+  color: #ffeecf;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  white-space: nowrap;
+}
+
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+#foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #6b5138;
+}
+
+@media (max-width: 640px) {
+  .brand { font-size: 17px; width: 100%; }
+  .stat { min-width: 0; padding: 4px 10px; font-size: 14px; }
+  #minimap { width: 92px; height: 92px; }
+  .card { padding: 20px; }
+  .card h1 { font-size: 24px; }
+}

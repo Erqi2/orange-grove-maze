@@ -1,117 +1,145 @@
 // Seeded maze generation and pathfinding for Orange Grove Maze.
-// A maze is a grid of cells; each cell stores which of its four walls stand.
+// Everything here is pure and deterministic: the same seed always grows
+// the same grove, which keeps levels reproducible and testable offline.
 
-export function makeRng(seed) {
-  let s = (seed >>> 0) || 1;
+export function mulberry32(seed) {
+  let a = seed >>> 0;
   return function next() {
-    s ^= s << 13; s >>>= 0;
-    s ^= s >> 17;
-    s ^= s << 5; s >>>= 0;
-    return s / 4294967296;
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
+// Direction table: north, east, south, west. `opp` is the facing wall of
+// the neighbouring cell, so carving a passage clears both sides.
 export const DIRS = [
-  { name: 'up', dx: 0, dy: -1, wall: 'n', opposite: 's' },
-  { name: 'right', dx: 1, dy: 0, wall: 'e', opposite: 'w' },
-  { name: 'down', dx: 0, dy: 1, wall: 's', opposite: 'n' },
-  { name: 'left', dx: -1, dy: 0, wall: 'w', opposite: 'e' },
+  { dx: 0, dy: -1, opp: 2 },
+  { dx: 1, dy: 0, opp: 3 },
+  { dx: 0, dy: 1, opp: 0 },
+  { dx: -1, dy: 0, opp: 1 },
 ];
 
-export function generateMaze(cols, rows, seed) {
-  const rng = makeRng(seed);
+export function generateMaze(cols, rows, seed, braid = 0.09) {
+  const rand = mulberry32(seed);
   const cells = [];
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      cells.push({ x, y, walls: { n: true, e: true, s: true, w: true }, seen: false });
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      cells.push({ x, y, walls: [true, true, true, true], seen: false });
     }
   }
-  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows) ? null : cells[y * cols + x];
-  // Iterative depth-first carving: every cell reachable, exactly one route
-  // between any two cells before we knock a few extra loops open.
+  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows ? null : cells[y * cols + x]);
+
+  // Recursive-backtracker carve (iterative, so big groves cannot blow the stack).
   const stack = [at(0, 0)];
   stack[0].seen = true;
-  while (stack.length) {
-    const cur = stack[stack.length - 1];
-    const options = DIRS
-      .map((d) => ({ d, next: at(cur.x + d.dx, cur.y + d.dy) }))
-      .filter((o) => o.next && !o.next.seen);
-    if (!options.length) { stack.pop(); continue; }
-    const { d, next } = options[Math.floor(rng() * options.length)];
-    cur.walls[d.wall] = false;
-    next.walls[d.opposite] = false;
+  while (stack.length > 0) {
+    const cell = stack[stack.length - 1];
+    const options = [];
+    DIRS.forEach((dir, i) => {
+      const next = at(cell.x + dir.dx, cell.y + dir.dy);
+      if (next && !next.seen) options.push({ dir, i, next });
+    });
+    if (options.length === 0) {
+      stack.pop();
+      continue;
+    }
+    const { dir, i, next } = options[Math.floor(rand() * options.length)];
+    cell.walls[i] = false;
+    next.walls[dir.opp] = false;
     next.seen = true;
     stack.push(next);
   }
-  // Knock open ~6% of remaining inner walls so wrong turns can loop back
-  // instead of always forcing a full backtrack.
+
+  // Braiding knocks out a few extra walls so the grove has loops to escape
+  // through instead of only dead ends. Border walls always stay.
   for (const cell of cells) {
-    for (const d of DIRS) {
-      const next = at(cell.x + d.dx, cell.y + d.dy);
-      if (next && cell.walls[d.wall] && rng() < 0.06) {
-        cell.walls[d.wall] = false;
-        next.walls[d.opposite] = false;
-      }
+    for (let i = 0; i < 4; i += 1) {
+      if (!cell.walls[i] || rand() >= braid) continue;
+      const dir = DIRS[i];
+      const next = at(cell.x + dir.dx, cell.y + dir.dy);
+      if (!next) continue;
+      cell.walls[i] = false;
+      next.walls[dir.opp] = false;
     }
   }
+
   return { cols, rows, cells, at };
 }
 
-export function neighbours(maze, cell) {
-  const out = [];
-  for (const d of DIRS) {
-    if (cell.walls[d.wall]) continue;
-    const next = maze.at(cell.x + d.dx, cell.y + d.dy);
-    if (next) out.push(next);
-  }
-  return out;
-}
-
-// Breadth-first shortest path, used for hints, par time and orange placement.
-export function findPath(maze, from, to) {
-  const key = (c) => c.y * maze.cols + c.x;
-  const prev = new Map([[key(from), null]]);
-  const queue = [from];
-  while (queue.length) {
-    const cur = queue.shift();
-    if (cur === to) break;
-    for (const next of neighbours(maze, cur)) {
-      if (!prev.has(key(next))) { prev.set(key(next), cur); queue.push(next); }
-    }
-  }
-  if (!prev.has(key(to))) return [];
-  const path = [];
-  for (let cur = to; cur; cur = prev.get(key(cur))) path.unshift(cur);
-  return path;
-}
-
-export function distancesFrom(maze, from) {
-  const dist = new Map([[from.y * maze.cols + from.x, 0]]);
-  const queue = [from];
-  while (queue.length) {
-    const cur = queue.shift();
-    const d = dist.get(cur.y * maze.cols + cur.x);
-    for (const next of neighbours(maze, cur)) {
-      const k = next.y * maze.cols + next.x;
-      if (!dist.has(k)) { dist.set(k, d + 1); queue.push(next); }
-    }
+// Breadth-first distances from one cell; -1 means unreachable (should not
+// happen in a carved maze, but callers still guard for it).
+export function distancesFrom(maze, sx, sy) {
+  const dist = new Int32Array(maze.cols * maze.rows).fill(-1);
+  const queue = [maze.at(sx, sy)];
+  dist[sy * maze.cols + sx] = 0;
+  for (let head = 0; head < queue.length; head += 1) {
+    const cell = queue[head];
+    const d = dist[cell.y * maze.cols + cell.x];
+    DIRS.forEach((dir, i) => {
+      if (cell.walls[i]) return;
+      const next = maze.at(cell.x + dir.dx, cell.y + dir.dy);
+      if (next && dist[next.y * maze.cols + next.x] === -1) {
+        dist[next.y * maze.cols + next.x] = d + 1;
+        queue.push(next);
+      }
+    });
   }
   return dist;
 }
 
-// Place oranges on cells that are far from the start and spread apart, so
-// collecting all three means exploring, not strolling down the solution.
-export function placeOranges(maze, start, exit, count, seed) {
-  const rng = makeRng(seed ^ 0x9e3779b9);
-  const dist = distancesFrom(maze, start);
+// Shortest open path between two cells, as a list of cells including both ends.
+export function findPath(maze, sx, sy, tx, ty) {
+  const dist = distancesFrom(maze, tx, ty);
+  if (dist[sy * maze.cols + sx] < 0) return [];
+  const path = [{ x: sx, y: sy }];
+  let { x, y } = path[0];
+  while (x !== tx || y !== ty) {
+    const here = dist[y * maze.cols + x];
+    const step = DIRS.findIndex((dir, i) => {
+      if (maze.at(x, y).walls[i]) return false;
+      const nx = x + dir.dx;
+      const ny = y + dir.dy;
+      return nx >= 0 && ny >= 0 && nx < maze.cols && ny < maze.rows
+        && dist[ny * maze.cols + nx] === here - 1;
+    });
+    if (step === -1) return [];
+    x += DIRS[step].dx;
+    y += DIRS[step].dy;
+    path.push({ x, y });
+  }
+  return path;
+}
+
+// Pick spread-out landmark cells (oranges, gate) far from the start and from
+// each other, deterministically for a given seed.
+export function pickLandmarks(maze, seed, count) {
+  const rand = mulberry32(seed ^ 0x9e3779b9);
+  const dist = distancesFrom(maze, 0, 0);
   const candidates = maze.cells
-    .filter((c) => c !== start && c !== exit)
-    .map((c) => ({ c, d: dist.get(c.y * maze.cols + c.x) || 0, jitter: rng() }))
-    .sort((a, b) => (b.d + b.jitter * 6) - (a.d + a.jitter * 6));
+    .filter((cell) => dist[cell.y * maze.cols + cell.x] >= 6)
+    .map((cell) => ({ cell, jitter: rand() }));
+  candidates.sort((a, b) => {
+    const da = dist[a.cell.y * maze.cols + a.cell.x] + a.jitter * 8;
+    const db = dist[b.cell.y * maze.cols + b.cell.x] + b.jitter * 8;
+    return db - da;
+  });
   const picked = [];
-  for (const { c } of candidates) {
+  for (const { cell } of candidates) {
     if (picked.length >= count) break;
-    if (picked.every((p) => Math.abs(p.x - c.x) + Math.abs(p.y - c.y) >= 4)) picked.push(c);
+    const farEnough = picked.every(
+      (p) => Math.abs(p.x - cell.x) + Math.abs(p.y - cell.y) >= 5,
+    );
+    if (farEnough) picked.push({ x: cell.x, y: cell.y });
+  }
+  // Tiny groves may not fit the spacing rule; top up with the farthest left.
+  for (const { cell } of candidates) {
+    if (picked.length >= count) break;
+    if (!picked.some((p) => p.x === cell.x && p.y === cell.y)) {
+      picked.push({ x: cell.x, y: cell.y });
+    }
   }
   return picked;
 }

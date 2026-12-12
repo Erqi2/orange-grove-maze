@@ -2,60 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orange Grove Maze</title>
-<link rel="stylesheet" href="src/style.css">
+<meta name="description" content="Wander a foggy orange grove, gather the oranges, and slip out of the garden gate before dusk.">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <main id="app">
-  <header>
-    <h1>🍊 Orange Grove Maze</h1>
-    <p class="tagline">Collect 3 oranges, unlock the garden gate, beat the clock.</p>
+  <header id="hud" aria-label="Game status">
+    <div class="brand"><span class="brand-fruit" aria-hidden="true"></span>Orange Grove Maze</div>
+    <div class="stat" id="stat-level">Grove 1</div>
+    <div class="stat" id="stat-oranges" aria-label="Oranges collected">🍊 0/3</div>
+    <div class="stat" id="stat-time" aria-label="Time left">☀️ 90</div>
+    <div class="stat" id="stat-score" aria-label="Score">⭐ 0</div>
+    <div class="hud-actions">
+      <button id="btn-hint" type="button" title="Show a paw-print trail (H)">🐾 Hint</button>
+      <button id="btn-sound" type="button" title="Toggle sound (M)" aria-pressed="true">🔊</button>
+      <button id="btn-pause" type="button" title="Pause (P)">⏸️</button>
+    </div>
   </header>
-  <section id="hud" aria-label="Run status">
-    <div class="stat"><span class="label">Level</span><strong id="hud-level">1</strong></div>
-    <div class="stat"><span class="label">Oranges</span><strong id="hud-oranges">0 / 3</strong></div>
-    <div class="stat"><span class="label">Time</span><strong id="hud-time">0:00.0</strong></div>
-    <div class="stat"><span class="label">Steps</span><strong id="hud-steps">0</strong></div>
-    <div class="stat"><span class="label">Score</span><strong id="hud-score">0</strong></div>
-    <div class="stat"><span class="label">Best</span><strong id="hud-best">0</strong></div>
-  </section>
-  <div id="stage">
-    <canvas id="board" width="720" height="720" aria-label="Maze board"></canvas>
-    <div id="overlay">
+
+  <section id="stage">
+    <canvas id="game" width="960" height="640" aria-label="Maze play field"></canvas>
+    <canvas id="minimap" width="168" height="168" aria-label="Explored map"></canvas>
+
+    <div id="overlay" role="dialog" aria-modal="false">
       <div class="card">
-        <h2 id="overlay-title">Orange Grove Maze</h2>
-        <p id="overlay-text">Wander the hedges, gather every orange, then slip out of the gate. Wrong turns cost time and steps — the minimap remembers where you have been.</p>
-        <button id="overlay-button" type="button">Start level 1</button>
-        <p class="keys">Move: WASD / arrow keys / click a neighbouring path / swipe<br>Hint: H &nbsp;·&nbsp; Restart: R &nbsp;·&nbsp; Sound: M</p>
+        <div class="card-fruit" aria-hidden="true">🍊</div>
+        <h1 id="overlay-title">Orange Grove Maze</h1>
+        <p id="overlay-text">
+          Dusk is coming to the grove. Gather every orange to unlock the
+          garden gate, then slip out before the light runs out.
+        </p>
+        <p class="keys">
+          Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys,
+          drag on touch screens, <kbd>Shift</kbd> to dash, <kbd>H</kbd> for a hint,
+          <kbd>P</kbd> to pause.
+        </p>
+        <button id="btn-start" type="button">Start wandering</button>
       </div>
     </div>
-  </div>
-  <aside id="side">
-    <div class="panel">
-      <h3>Map <span class="hint-note">(fills as you explore)</span></h3>
-      <canvas id="minimap" width="220" height="220" aria-label="Explored map"></canvas>
-      <p id="explored">Explored 0%</p>
-    </div>
-    <div class="panel controls">
-      <button id="btn-hint" type="button">🐾 Hint (3)</button>
-      <button id="btn-restart" type="button">↻ Restart</button>
-      <button id="btn-sound" type="button">🔊 Sound</button>
-      <label>Difficulty
-        <select id="difficulty">
-          <option value="easy">Easy · small grove</option>
-          <option value="normal" selected>Normal · growing grove</option>
-          <option value="hard">Hard · deep grove</option>
-        </select>
-      </label>
-    </div>
-    <div class="panel pad" aria-label="On-screen movement">
-      <span></span><button data-dir="up" type="button">▲</button><span></span>
-      <button data-dir="left" type="button">◀</button><button data-dir="down" type="button">▼</button><button data-dir="right" type="button">▶</button>
-    </div>
-    <p id="message" role="status"></p>
-  </aside>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <footer id="foot">
+    <span>Bees sting away your daylight — give them a wide berth.</span>
+    <span id="foot-best"></span>
+  </footer>
 </main>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="./src/game.js"></script>
 </body>
 </html>
